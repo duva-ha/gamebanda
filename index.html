@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Săn Đá Từ Vựng - English Game</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --bg: #2d3436;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Không cho cuộn trang */
+            font-family: 'Arial', sans-serif;
+            background: #000;
+            color: white;
+            text-align: center;
+        }
+
+        /* --- KHÔNG GIAN TRÒ CHƠI --- */
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #1a1a2e, #16213e);
+            cursor: crosshair; /* Đổi chuột thành hình tâm ngắm */
+        }
+
+        /* --- GIAO DIỆN ĐIỀU KHIỂN --- */
+        .ui-panel {
+            position: absolute;
+            top: 10px;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .score-box { font-size: 24px; color: #fab1a0; }
+        
+        .target-word {
+            font-size: 40px;
+            font-weight: bold;
+            color: #55efc4;
+            text-shadow: 0 0 10px #55efc4;
+            margin-top: 10px;
+        }
+
+        /* --- VIÊN ĐÁ (MỤC TIÊU) --- */
+        .stone {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: #636e72;
+            border: 4px solid #b2bec3;
+            border-radius: 20% 50% 30% 40%; /* Tạo hình dạng méo mó như đá */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.1s;
+            user-select: none;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.5);
+        }
+
+        .stone:hover { transform: scale(1.1); border-color: #ffeaa7; }
+
+        /* Nút bắt đầu */
+        #start-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 24px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <h1>🚀 TRÒ CHƠI BẮN ĐÁ TÌM TỪ</h1>
+        <p>Nghe từ tiếng Anh và bắn trúng viên đá tiếng Việt nhé!</p>
+        <button onclick="startGame()">BẮT ĐẦU CHƠI</button>
+    </div>
+
+    <div class="ui-panel">
+        <div class="score-box">Điểm: <span id="score">0</span></div>
+        <div class="target-word" id="target-display">Nhấn bắt đầu!</div>
+        <p><i>(Bấm vào loa nếu muốn nghe lại)</i></p>
+        <button onclick="speakTarget()" style="padding: 5px 15px; font-size: 16px;">🔊 Nghe</button>
+    </div>
+</div>
+
+<script>
+    const vocabularyList = [
+        { eng: "Lion", vie: "Sư tử" },
+        { eng: "Elephant", vie: "Con voi" },
+        { eng: "Monkey", vie: "Con khỉ" },
+        { eng: "Shark", vie: "Cá mập" },
+        { eng: "Giraffe", vie: "Hươu cao cổ" },
+        { eng: "Dolphin", vie: "Cá heo" },
+        { eng: "Octopus", vie: "Bạch tuộc" }
+    ];
+
+    let score = 0;
+    let currentTarget = null;
+    let gameActive = false;
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        score = 0;
+        document.getElementById('score').innerText = score;
+        gameActive = true;
+        nextRound();
+    }
+
+    function nextRound() {
+        if (!gameActive) return;
+
+        // Xóa sạch các viên đá cũ
+        const oldStones = document.querySelectorAll('.stone');
+        oldStones.forEach(s => s.remove());
+
+        // Chọn một từ mục tiêu ngẫu nhiên
+        currentTarget = vocabularyList[Math.floor(Math.random() * vocabularyList.length)];
+        document.getElementById('target-display').innerText = currentTarget.eng;
+        
+        // Tự động phát âm
+        speakTarget();
+
+        // Tạo ra 3-4 viên đá (trong đó có 1 viên đúng)
+        let choices = [currentTarget.vie];
+        while (choices.length < 3) {
+            let randomVie = vocabularyList[Math.floor(Math.random() * vocabularyList.length)].vie;
+            if (!choices.includes(randomVie)) choices.push(randomVie);
+        }
+        
+        // Trộn thứ tự các viên đá
+        choices.sort(() => Math.random() - 0.5);
+
+        // Hiển thị đá lên màn hình
+        choices.forEach((text, index) => {
+            createStone(text);
+        });
+    }
+
+    function createStone(text) {
+        const stone = document.createElement('div');
+        stone.className = 'stone';
+        stone.innerText = text;
+
+        // Vị trí ngẫu nhiên
+        const maxX = window.innerWidth - 120;
+        const maxY = window.innerHeight - 200;
+        stone.style.left = Math.random() * maxX + 'px';
+        stone.style.top = (Math.random() * maxY + 150) + 'px';
+
+        stone.onclick = function() {
+            if (text === currentTarget.vie) {
+                // Bắn trúng!
+                score += 10;
+                document.getElementById('score').innerText = score;
+                this.style.background = "#55efc4";
+                this.style.transform = "scale(0)";
+                setTimeout(nextRound, 500);
+            } else {
+                // Bắn sai
+                this.style.background = "#ff7675";
+                score = Math.max(0, score - 5);
+                document.getElementById('score').innerText = score;
+            }
+        };
+
+        document.getElementById('game-container').appendChild(stone);
+    }
+
+    function speakTarget() {
+        if (!currentTarget) return;
+        const synth = window.speechSynthesis;
+        const utterance = new SpeechSynthesisUtterance(currentTarget.eng);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        synth.speak(utterance);
+    }
+</script>
+
+</body>
+</html>
