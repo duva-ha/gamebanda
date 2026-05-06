@@ -3,266 +3,232 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rocket English - Săn Đá Vũ Trụ</title>
+    <title>Memory Game - Thử Thách Trí Nhớ</title>
     <style>
         :root {
             --primary: #6c5ce7;
-            --bg: #0f0c29;
+            --bg: #f0f2f5;
         }
 
         body {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
             font-family: 'Segoe UI', sans-serif;
             background: var(--bg);
-            color: white;
-        }
-
-        #game-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
-        }
-
-        /* --- TÊN LỬA --- */
-        #rocket {
-            position: absolute;
-            bottom: 20px;
-            width: 60px;
-            height: 80px;
-            font-size: 50px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            transition: left 0.1s linear;
-            z-index: 100;
-        }
-
-        /* --- ĐẠN --- */
-        .bullet {
-            position: absolute;
-            width: 6px;
-            height: 20px;
-            background: #ff7675;
-            border-radius: 3px;
-            box-shadow: 0 0 10px #ff7675;
-        }
-
-        /* --- VIÊN ĐÁ --- */
-        .stone {
-            position: absolute;
-            width: 110px;
-            height: 80px;
-            background: #636e72;
-            border: 3px solid #b2bec3;
-            border-radius: 15px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-weight: bold;
-            text-align: center;
-            box-shadow: inset -5px -5px 10px rgba(0,0,0,0.5);
-            transition: transform 0.3s;
-        }
-
-        /* --- GIAO DIỆN --- */
-        .ui-panel {
-            position: absolute;
-            top: 20px;
-            width: 100%;
-            pointer-events: none;
-            text-align: center;
-        }
-
-        .target-word {
-            font-size: 45px;
-            color: #55efc4;
-            text-shadow: 0 0 15px #55efc4;
-            margin-bottom: 5px;
-        }
-
-        #start-screen {
-            position: absolute;
-            inset: 0;
-            background: rgba(0,0,0,0.9);
+            margin: 0;
             display: flex;
             flex-direction: column;
-            justify-content: center;
             align-items: center;
-            z-index: 1000;
         }
 
-        button {
-            padding: 15px 40px;
-            font-size: 20px;
+        header {
             background: var(--primary);
             color: white;
-            border: none;
-            border-radius: 30px;
+            width: 100%;
+            text-align: center;
+            padding: 15px 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        /* --- LƯỚI TRÒ CHƠI --- */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 4 cột */
+            gap: 15px;
+            padding: 20px;
+            max-width: 600px;
+            margin-top: 20px;
+        }
+
+        .card {
+            width: 120px;
+            height: 120px;
+            perspective: 1000px;
             cursor: pointer;
         }
 
-        .instruction {
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s;
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            cursor: default;
+            visibility: hidden; /* Biến mất khi tìm đúng cặp */
+            transition: visibility 0s 0.5s;
+        }
+
+        .front, .back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 16px;
+            text-align: center;
+            padding: 5px;
+            box-sizing: border-box;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Mặt úp (Màu tím) */
+        .front {
+            background: var(--primary);
+            color: white;
+            font-size: 30px;
+        }
+
+        /* Mặt lật (Chứa từ vựng) */
+        .back {
+            background: white;
+            color: #2d3436;
+            transform: rotateY(180deg);
+            border: 3px solid var(--primary);
+        }
+
+        .info {
+            font-size: 20px;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        button {
             margin-top: 20px;
-            color: #bdc3c7;
+            padding: 10px 25px;
+            background: #fd79a8;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 18px;
         }
     </style>
 </head>
 <body>
 
-<div id="game-container">
-    <div id="start-screen">
-        <h1>🚀 ROCKET ENGLISH PRO</h1>
-        <p>Bắn hạ từ tiếng Việt tương ứng với tiếng Anh!</p>
-        <div class="instruction">Dùng phím ⬅️ ➡️ để di chuyển - Phím [Space] để BẮN</div>
-        <br>
-        <button onclick="startGame()">KHỞI ĐỘNG TÊN LỬA</button>
-    </div>
+<header>
+    <h1>🧠 MEMORY ENGLISH</h1>
+</header>
 
-    <div class="ui-panel">
-        <div id="target-display" class="target-word">READY?</div>
-        <div>Điểm: <span id="score">0</span></div>
-    </div>
+<div class="info">Cặp đã tìm: <span id="matches">0</span> / 6</div>
 
-    <div id="rocket">🚀</div>
+<div class="game-grid" id="gameGrid">
+    <!-- Các thẻ sẽ được tạo tự động bằng JavaScript -->
 </div>
+
+<button onclick="resetGame()">Chơi lại mới</button>
 
 <script>
     const vocabularyList = [
-        { eng: "Lion", vie: "Sư tử" },
-        { eng: "Elephant", vie: "Con voi" },
-        { eng: "Monkey", vie: "Con khỉ" },
-        { eng: "Shark", vie: "Cá mập" },
-        { eng: "Giraffe", vie: "Hươu cao cổ" },
-        { eng: "Dolphin", vie: "Cá heo" },
-        { eng: "Octopus", vie: "Bạch tuộc" }
+        { eng: "Lion 🦁", vie: "Sư tử" },
+        { eng: "Elephant 🐘", vie: "Con voi" },
+        { eng: "Monkey 🐒", vie: "Con khỉ" },
+        { eng: "Shark 🦈", vie: "Cá mập" },
+        { eng: "Giraffe 🦒", vie: "Hươu cao cổ" },
+        { eng: "Dolphin 🐬", vie: "Cá heo" }
     ];
 
-    let score = 0;
-    let currentTarget = null;
-    let gameActive = false;
-    let rocketX = window.innerWidth / 2 - 30;
-    const rocket = document.getElementById('rocket');
-    const container = document.getElementById('game-container');
+    let cardsChosen = [];
+    let cardsChosenId = [];
+    let matchesFound = 0;
 
-    // Điều khiển tên lửa
-    document.addEventListener('keydown', (e) => {
-        if (!gameActive) return;
-        if (e.key === 'ArrowLeft' || e.key === 'a') {
-            rocketX = Math.max(0, rocketX - 30);
-        } else if (e.key === 'ArrowRight' || e.key === 'd') {
-            rocketX = Math.min(window.innerWidth - 60, rocketX + 30);
-        } else if (e.key === ' ') {
-            shoot();
-        }
-        rocket.style.left = rocketX + 'px';
-    });
+    // 1. Chuẩn bị bộ bài
+    function createBoard() {
+        const gameGrid = document.getElementById('gameGrid');
+        gameGrid.innerHTML = ''; // Xóa bàn cũ
+        
+        // Tạo danh sách thẻ (Anh + Việt)
+        let gameCards = [];
+        vocabularyList.forEach((item, index) => {
+            gameCards.push({ text: item.eng, id: index });
+            gameCards.push({ text: item.vie, id: index });
+        });
 
-    function startGame() {
-        document.getElementById('start-screen').style.display = 'none';
-        score = 0;
-        gameActive = true;
-        rocketX = window.innerWidth / 2 - 30;
-        rocket.style.left = rocketX + 'px';
-        nextRound();
-    }
+        // Xáo trộn bài
+        gameCards.sort(() => 0.5 - Math.random());
 
-    function nextRound() {
-        if (!gameActive) return;
-        document.querySelectorAll('.stone').forEach(s => s.remove());
-
-        currentTarget = vocabularyList[Math.floor(Math.random() * vocabularyList.length)];
-        document.getElementById('target-display').innerText = currentTarget.eng;
-        speakTarget();
-
-        let choices = [currentTarget.vie];
-        while (choices.length < 4) {
-            let rand = vocabularyList[Math.floor(Math.random() * vocabularyList.length)].vie;
-            if (!choices.includes(rand)) choices.push(rand);
-        }
-        choices.sort(() => Math.random() - 0.5);
-
-        choices.forEach((text, i) => {
-            createStone(text, i, choices.length);
+        // Tạo HTML cho thẻ
+        gameCards.forEach((cardData, index) => {
+            const card = document.createElement('div');
+            card.setAttribute('class', 'card');
+            card.setAttribute('data-id', index);
+            card.setAttribute('data-pair-id', cardData.id); // Dùng ID này để so khớp
+            
+            card.innerHTML = `
+                <div class="card-inner">
+                    <div class="front">?</div>
+                    <div class="back">${cardData.text}</div>
+                </div>
+            `;
+            
+            card.addEventListener('click', flipCard);
+            gameGrid.appendChild(card);
         });
     }
 
-    function createStone(text, index, total) {
-        const stone = document.createElement('div');
-        stone.className = 'stone';
-        stone.innerText = text;
-        
-        // Xếp hàng ngang trên đỉnh
-        const spacing = window.innerWidth / total;
-        stone.style.left = (spacing * index + spacing / 2 - 55) + 'px';
-        stone.style.top = '120px';
-        
-        container.appendChild(stone);
-    }
+    // 2. Logic lật thẻ
+    function flipCard() {
+        if (this.classList.contains('flipped') || cardsChosen.length === 2) return;
 
-    function shoot() {
-        const bullet = document.createElement('div');
-        bullet.className = 'bullet';
-        bullet.style.left = (rocketX + 27) + 'px';
-        bullet.style.bottom = '80px';
-        container.appendChild(bullet);
+        this.classList.add('flipped');
+        cardsChosen.push(this.getAttribute('data-pair-id'));
+        cardsChosenId.push(this);
 
-        // Hiệu ứng bay của đạn
-        let bulletPos = 80;
-        const moveBullet = setInterval(() => {
-            bulletPos += 10;
-            bullet.style.bottom = bulletPos + 'px';
-
-            // Kiểm tra va chạm
-            const stones = document.querySelectorAll('.stone');
-            stones.forEach(stone => {
-                if (isColliding(bullet, stone)) {
-                    clearInterval(moveBullet);
-                    bullet.remove();
-                    checkHit(stone);
-                }
-            });
-
-            if (bulletPos > window.innerHeight) {
-                clearInterval(moveBullet);
-                bullet.remove();
-            }
-        }, 10);
-    }
-
-    function isColliding(a, b) {
-        const aRect = a.getBoundingClientRect();
-        const bRect = b.getBoundingClientRect();
-        return !(
-            aRect.top > bRect.bottom ||
-            aRect.bottom < bRect.top ||
-            aRect.right < bRect.left ||
-            aRect.left > bRect.right
-        );
-    }
-
-    function checkHit(stone) {
-        if (stone.innerText === currentTarget.vie) {
-            score += 10;
-            stone.style.background = "#55efc4";
-            stone.style.transform = "scale(1.5)";
-            setTimeout(nextRound, 500);
-        } else {
-            score = Math.max(0, score - 5);
-            stone.style.background = "#ff7675";
-            setTimeout(() => stone.style.background = "#636e72", 300);
+        if (cardsChosen.length === 2) {
+            setTimeout(checkForMatch, 700);
         }
-        document.getElementById('score').innerText = score;
     }
 
-    function speakTarget() {
+    // 3. Kiểm tra cặp bài
+    function checkForMatch() {
+        const [id1, id2] = cardsChosen;
+        const [card1, card2] = cardsChosenId;
+
+        if (id1 === id2) {
+            // Đúng cặp!
+            card1.classList.add('matched');
+            card2.classList.add('matched');
+            matchesFound++;
+            document.getElementById('matches').innerText = matchesFound;
+            speakText(card1.innerText); // Phát âm khi tìm đúng
+        } else {
+            // Sai rồi, úp lại
+            card1.classList.remove('flipped');
+            card2.classList.remove('flipped');
+        }
+
+        cardsChosen = [];
+        cardsChosenId = [];
+
+        if (matchesFound === vocabularyList.length) {
+            alert('Chúc mừng! Con đã hoàn thành trò chơi!');
+        }
+    }
+
+    // Phát âm (Tận dụng hàm cũ của con)
+    function speakText(text) {
         const synth = window.speechSynthesis;
-        const utterance = new SpeechSynthesisUtterance(currentTarget.eng);
+        const utterance = new SpeechSynthesisUtterance(text.replace(/[\u1000-\uFFFF]+/g, ""));
         utterance.lang = 'en-US';
         synth.speak(utterance);
     }
+
+    function resetGame() {
+        matchesFound = 0;
+        document.getElementById('matches').innerText = 0;
+        createBoard();
+    }
+
+    window.onload = createBoard;
 </script>
 
 </body>
