@@ -2,206 +2,140 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Săn Đá Từ Vựng - English Game</title>
+    <title>Puzzle Battle - Trái Tim Đá</title>
     <style>
-        :root {
-            --primary: #6c5ce7;
-            --bg: #2d3436;
-        }
-
-        body {
-            margin: 0;
-            padding: 0;
-            overflow: hidden; /* Không cho cuộn trang */
-            font-family: 'Arial', sans-serif;
-            background: #000;
-            color: white;
-            text-align: center;
-        }
-
-        /* --- KHÔNG GIAN TRÒ CHƠI --- */
-        #game-container {
+        :root { --p1: #ff7675; --p2: #74b9ff; }
+        body { margin: 0; display: flex; flex-direction: column; align-items: center; background: #2d3436; color: white; font-family: sans-serif; }
+        
+        .game-board { display: flex; width: 100vw; height: 80vh; gap: 20px; padding: 20px; box-sizing: border-box; }
+        
+        /* Khu vực của mỗi người chơi */
+        .player-zone {
+            flex: 1;
+            border: 4px dashed #636e72;
+            border-radius: 20px;
             position: relative;
-            width: 100vw;
-            height: 100vh;
-            background: linear-gradient(to bottom, #1a1a2e, #16213e);
-            cursor: crosshair; /* Đổi chuột thành hình tâm ngắm */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
 
-        /* --- GIAO DIỆN ĐIỀU KHIỂN --- */
-        .ui-panel {
+        .player-zone.p1 { border-color: var(--p1); }
+        .player-zone.p2 { border-color: var(--p2); }
+
+        /* Hình đích (Trái tim/Tròn) */
+        .target-shape {
+            width: 300px;
+            height: 300px;
+            margin-top: 50px;
+            position: relative;
+            background: rgba(255,255,255,0.1);
+            clip-path: path('M150 0 L180 50 L250 50 L200 100 L220 170 L150 130 L80 170 L100 100 L50 50 L120 50 Z'); /* Ví dụ hình ngôi sao/tim */
+            border: 2px solid #fff;
+        }
+
+        /* Các từ tiếng Anh nằm cố định trong hình */
+        .word-slot {
             position: absolute;
-            top: 10px;
-            left: 0;
-            right: 0;
-            z-index: 10;
+            font-weight: bold;
+            font-size: 14px;
             pointer-events: none;
         }
 
-        .score-box { font-size: 24px; color: #fab1a0; }
-        
-        .target-word {
-            font-size: 40px;
-            font-weight: bold;
-            color: #55efc4;
-            text-shadow: 0 0 10px #55efc4;
-            margin-top: 10px;
-        }
-
-        /* --- VIÊN ĐÁ (MỤC TIÊU) --- */
-        .stone {
+        /* Khối đá mảnh ghép */
+        .stone-piece {
+            width: 60px;
+            height: 60px;
+            background: #b2bec3;
+            cursor: grab;
             position: absolute;
-            width: 100px;
-            height: 100px;
-            background: #636e72;
-            border: 4px solid #b2bec3;
-            border-radius: 20% 50% 30% 40%; /* Tạo hình dạng méo mó như đá */
             display: flex;
             justify-content: center;
             align-items: center;
-            font-weight: bold;
-            color: white;
-            cursor: pointer;
-            transition: transform 0.1s;
-            user-select: none;
-            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.5);
+            font-size: 12px;
+            border-radius: 5px;
+            box-shadow: 3px 3px 0 #636e72;
         }
 
-        .stone:hover { transform: scale(1.1); border-color: #ffeaa7; }
-
-        /* Nút bắt đầu */
-        #start-screen {
-            position: absolute;
-            inset: 0;
-            background: rgba(0,0,0,0.8);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
-        }
-
-        button {
-            padding: 15px 40px;
-            font-size: 24px;
-            background: var(--primary);
-            color: white;
-            border: none;
-            border-radius: 50px;
-            cursor: pointer;
-        }
+        .status { font-size: 24px; margin: 10px; font-weight: bold; }
     </style>
 </head>
 <body>
 
-<div id="game-container">
-    <div id="start-screen">
-        <h1>🚀 TRÒ CHƠI BẮN ĐÁ TÌM TỪ</h1>
-        <p>Nghe từ tiếng Anh và bắn trúng viên đá tiếng Việt nhé!</p>
-        <button onclick="startGame()">BẮT ĐẦU CHƠI</button>
+    <div class="status" id="msg">Ai sẽ hoàn thành TRÁI TIM trước?</div>
+
+    <div class="game-board">
+        <!-- NGƯỜI CHƠI 1 -->
+        <div class="player-zone p1" id="p1-zone">
+            <h3>Người chơi A (Đỏ)</h3>
+            <div class="target-shape" id="p1-target">
+                <!-- Các từ vựng nằm sẵn trong hình -->
+                <div class="word-slot" style="top:20%; left:40%">LION</div>
+                <div class="word-slot" style="top:50%; left:20%">SHARK</div>
+                <div class="word-slot" style="top:50%; left:60%">BIRD</div>
+            </div>
+            <!-- Các mảnh đá của P1 -->
+            <div class="stone-piece" draggable="true" style="bottom:20px; left:20px">Sư tử</div>
+            <div class="stone-piece" draggable="true" style="bottom:20px; left:100px">Cá mập</div>
+            <div class="stone-piece" draggable="true" style="bottom:20px; left:180px">Con chim</div>
+        </div>
+
+        <!-- NGƯỜI CHƠI 2 -->
+        <div class="player-zone p2" id="p2-zone">
+            <h3>Người chơi B (Xanh)</h3>
+            <div class="target-shape" id="p2-target">
+                <div class="word-slot" style="top:20%; left:40%">LION</div>
+                <div class="word-slot" style="top:50%; left:20%">SHARK</div>
+                <div class="word-slot" style="top:50%; left:60%">BIRD</div>
+            </div>
+             <!-- Các mảnh đá của P2 -->
+             <div class="stone-piece" draggable="true" style="bottom:20px; left:20px">Sư tử</div>
+             <div class="stone-piece" draggable="true" style="bottom:20px; left:100px">Cá mập</div>
+             <div class="stone-piece" draggable="true" style="bottom:20px; left:180px">Con chim</div>
+        </div>
     </div>
 
-    <div class="ui-panel">
-        <div class="score-box">Điểm: <span id="score">0</span></div>
-        <div class="target-word" id="target-display">Nhấn bắt đầu!</div>
-        <p><i>(Bấm vào loa nếu muốn nghe lại)</i></p>
-        <button onclick="speakTarget()" style="padding: 5px 15px; font-size: 16px;">🔊 Nghe</button>
-    </div>
-</div>
+    <script>
+        // Logic xử lý Kéo và Thả (Drag and Drop)
+        const pieces = document.querySelectorAll('.stone-piece');
+        const zones = document.querySelectorAll('.target-shape');
 
-<script>
-    const vocabularyList = [
-        { eng: "Lion", vie: "Sư tử" },
-        { eng: "Elephant", vie: "Con voi" },
-        { eng: "Monkey", vie: "Con khỉ" },
-        { eng: "Shark", vie: "Cá mập" },
-        { eng: "Giraffe", vie: "Hươu cao cổ" },
-        { eng: "Dolphin", vie: "Cá heo" },
-        { eng: "Octopus", vie: "Bạch tuộc" }
-    ];
-
-    let score = 0;
-    let currentTarget = null;
-    let gameActive = false;
-
-    function startGame() {
-        document.getElementById('start-screen').style.display = 'none';
-        score = 0;
-        document.getElementById('score').innerText = score;
-        gameActive = true;
-        nextRound();
-    }
-
-    function nextRound() {
-        if (!gameActive) return;
-
-        // Xóa sạch các viên đá cũ
-        const oldStones = document.querySelectorAll('.stone');
-        oldStones.forEach(s => s.remove());
-
-        // Chọn một từ mục tiêu ngẫu nhiên
-        currentTarget = vocabularyList[Math.floor(Math.random() * vocabularyList.length)];
-        document.getElementById('target-display').innerText = currentTarget.eng;
-        
-        // Tự động phát âm
-        speakTarget();
-
-        // Tạo ra 3-4 viên đá (trong đó có 1 viên đúng)
-        let choices = [currentTarget.vie];
-        while (choices.length < 3) {
-            let randomVie = vocabularyList[Math.floor(Math.random() * vocabularyList.length)].vie;
-            if (!choices.includes(randomVie)) choices.push(randomVie);
-        }
-        
-        // Trộn thứ tự các viên đá
-        choices.sort(() => Math.random() - 0.5);
-
-        // Hiển thị đá lên màn hình
-        choices.forEach((text, index) => {
-            createStone(text);
+        pieces.forEach(piece => {
+            piece.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text', e.target.innerText);
+                piece.classList.add('dragging');
+            });
         });
-    }
 
-    function createStone(text) {
-        const stone = document.createElement('div');
-        stone.className = 'stone';
-        stone.innerText = text;
+        zones.forEach(zone => {
+            zone.addEventListener('dragover', (e) => { e.preventDefault(); });
+            
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const data = e.dataTransfer.getData('text');
+                // Logic kiểm tra nếu ghép đúng từ vựng (Ví dụ: Sư tử -> LION)
+                // Ở đây con sẽ viết hàm check từ vựng tương ứng
+                
+                // Hiển thị mảnh đá dính vào hình
+                const newStone = document.createElement('div');
+                newStone.className = 'stone-piece';
+                newStone.style.position = 'relative';
+                newStone.innerText = data;
+                newStone.style.background = '#fdcb6e';
+                zone.appendChild(newStone);
+                
+                checkWin();
+            });
+        });
 
-        // Vị trí ngẫu nhiên
-        const maxX = window.innerWidth - 120;
-        const maxY = window.innerHeight - 200;
-        stone.style.left = Math.random() * maxX + 'px';
-        stone.style.top = (Math.random() * maxY + 150) + 'px';
-
-        stone.onclick = function() {
-            if (text === currentTarget.vie) {
-                // Bắn trúng!
-                score += 10;
-                document.getElementById('score').innerText = score;
-                this.style.background = "#55efc4";
-                this.style.transform = "scale(0)";
-                setTimeout(nextRound, 500);
-            } else {
-                // Bắn sai
-                this.style.background = "#ff7675";
-                score = Math.max(0, score - 5);
-                document.getElementById('score').innerText = score;
-            }
-        };
-
-        document.getElementById('game-container').appendChild(stone);
-    }
-
-    function speakTarget() {
-        if (!currentTarget) return;
-        const synth = window.speechSynthesis;
-        const utterance = new SpeechSynthesisUtterance(currentTarget.eng);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.9;
-        synth.speak(utterance);
-    }
-</script>
-
+        function checkWin() {
+            // Đếm số mảnh đá trong mỗi vùng target, ai đủ 10 trước thì thắng
+            const p1Count = document.querySelector('#p1-target').querySelectorAll('.stone-piece').length;
+            const p2Count = document.querySelector('#p2-target').querySelectorAll('.stone-piece').length;
+            
+            if(p1Count >= 3) document.getElementById('msg').innerText = "NGƯỜI CHƠI A THẮNG!";
+            if(p2Count >= 3) document.getElementById('msg').innerText = "NGƯỜI CHƠI B THẮNG!";
+        }
+    </script>
 </body>
 </html>
